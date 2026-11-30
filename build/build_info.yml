@@ -1,0 +1,58 @@
+cmake:
+  application:
+    configuration-dir: '/home/mirafra/zephyrproject/zephyr/samples/basic/blinky/lab'
+    source-dir: '/home/mirafra/zephyrproject/zephyr/samples/basic/blinky/lab'
+  board:
+    name: 'qemu_cortex_m3'
+    path:
+     - '/home/mirafra/zephyrproject/zephyr/boards/qemu/cortex_m3'
+    qualifiers: 'ti_lm3s6965'
+    revision: ''
+  devicetree:
+    bindings-dirs:
+     - '/home/mirafra/zephyrproject/zephyr/dts/bindings'
+    files:
+     - '/home/mirafra/zephyrproject/zephyr/boards/qemu/cortex_m3/qemu_cortex_m3.dts'
+    include-dirs:
+     - '/home/mirafra/zephyrproject/modules/hal/ambiq/dts'
+     - '/home/mirafra/zephyrproject/modules/hal/atmel/include'
+     - '/home/mirafra/zephyrproject/modules/hal/bouffalolab/include'
+     - '/home/mirafra/zephyrproject/modules/hal/bouffalolab/include/zephyr'
+     - '/home/mirafra/zephyrproject/modules/hal/gigadevice/include'
+     - '/home/mirafra/zephyrproject/modules/hal/microchip/include'
+     - '/home/mirafra/zephyrproject/modules/hal/microchip/dts'
+     - '/home/mirafra/zephyrproject/modules/hal/nuvoton/dts'
+     - '/home/mirafra/zephyrproject/modules/hal/nxp/dts'
+     - '/home/mirafra/zephyrproject/modules/hal/stm32/dts'
+     - '/home/mirafra/zephyrproject/modules/hal/ti/dts'
+     - '/home/mirafra/zephyrproject/zephyr/include'
+     - '/home/mirafra/zephyrproject/zephyr/include/zephyr'
+     - '/home/mirafra/zephyrproject/zephyr/dts/common'
+     - '/home/mirafra/zephyrproject/zephyr/dts/vendor'
+     - '/home/mirafra/zephyrproject/zephyr/dts/rx'
+     - '/home/mirafra/zephyrproject/zephyr/dts/x86'
+     - '/home/mirafra/zephyrproject/zephyr/dts/xtensa'
+     - '/home/mirafra/zephyrproject/zephyr/dts/sparc'
+     - '/home/mirafra/zephyrproject/zephyr/dts/riscv'
+     - '/home/mirafra/zephyrproject/zephyr/dts/posix'
+     - '/home/mirafra/zephyrproject/zephyr/dts/arm64'
+     - '/home/mirafra/zephyrproject/zephyr/dts/arm'
+     - '/home/mirafra/zephyrproject/zephyr/dts/arc'
+     - '/home/mirafra/zephyrproject/zephyr/dts'
+  kconfig:
+    files:
+     - '/home/mirafra/zephyrproject/zephyr/boards/qemu/cortex_m3/qemu_cortex_m3_defconfig'
+     - '/home/mirafra/zephyrproject/zephyr/samples/basic/blinky/lab/prj.conf'
+    user-files:
+     - '/home/mirafra/zephyrproject/zephyr/samples/basic/blinky/lab/prj.conf'
+  toolchain:
+    name: 'zephyr'
+    path: '/home/mirafra/zephyr-sdk-1.0.1'
+  zephyr:
+    version: '4.4.0'
+    zephyr-base: '/home/mirafra/zephyrproject/zephyr'
+version: '0.1.0'
+west:
+  command: '/home/mirafra/zephyrproject/.venv312/bin/west build -p always -b qemu_cortex_m3 .'
+  topdir: '/home/mirafra/zephyrproject'
+  version: '1.5.0'

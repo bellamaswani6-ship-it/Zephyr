@@ -1,0 +1,5 @@
+west:
+  command: /home/mirafra/zephyrproject/.venv312/bin/west build -p always -b qemu_cortex_m3
+    .
+  topdir: /home/mirafra/zephyrproject
+  version: 1.5.0
