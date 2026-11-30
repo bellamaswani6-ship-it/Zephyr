@@ -1,0 +1,4 @@
+west:
+  command: /home/mirafra/.venv312/bin/west build -b qemu_x86 . --pristine
+  topdir: /home/mirafra/zephyrproject
+  version: 1.5.0
