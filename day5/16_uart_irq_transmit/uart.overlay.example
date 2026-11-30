@@ -1,0 +1,13 @@
+/* TEMPLATE ONLY: replace actual_uart_node with the real controller label.
+ * Configure its pinctrl and DMA resources using the selected board/SoC DTS.
+ * Prefer an available UART separate from the console, shell, and log backend.
+ */
+/ {
+    aliases {
+        uartlab = &actual_uart_node;
+    };
+};
+&actual_uart_node {
+    status = "okay";
+    current-speed = <115200>;
+};
