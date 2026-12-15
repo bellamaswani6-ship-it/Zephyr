@@ -1,0 +1,6 @@
+# The STM32 may only PUBLISH alerts; the control-room viewer may only READ.
+user sensor
+topic write campus/+/+/alert
+
+user control
+topic read campus/#

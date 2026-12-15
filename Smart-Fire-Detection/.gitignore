@@ -1,0 +1,23 @@
+# Zephyr build files
+build/
+build_*/
+
+# Compiled files
+*.o
+*.a
+*.elf
+*.hex
+*.bin
+*.map
+
+# Debug files
+Debug/
+Release/
+
+# Temporary files
+*.log
+*.tmp
+
+# Editor files
+.vscode/
+.idea/

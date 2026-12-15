@@ -1,0 +1,51 @@
+/*
+ * Overlay for jag_f401rb (STM32F401RBT6)
+ *
+ *  - SPI1  : stays under Zephyr control. A child node describes the ILI9341
+ *            (CS = PA4 via cs-gpios, DC = PB0, RESET = PB1).
+ *  - I2C1  : handed over to the custom register-level driver (i2c_driver.c).
+ *  - USART6: handed over to the custom interrupt-driven driver (usart.c)
+ *            PC6 = TX -> ESP8266 RX, PC7 = RX <- ESP8266 TX.
+ *  - USART1 (console) is untouched.
+ */
+#include <zephyr/dt-bindings/gpio/gpio.h>
+
+/ {
+    gpio_outputs {
+        compatible = "gpio-leds";
+        app_green_led: green_led {
+            gpios = <&gpiob 13 GPIO_ACTIVE_HIGH>;
+            label = "Normal Green LED";
+        };
+        app_warning_led: warning_led {
+            gpios = <&gpiob 15 GPIO_ACTIVE_HIGH>;
+            label = "Warning Yellow LED";
+        };
+        app_danger_led: red_led {
+            gpios = <&gpiob 14 GPIO_ACTIVE_HIGH>;
+            label = "Danger Red LED";
+        };
+    };
+};
+
+
+&spi1 {
+	status = "okay";
+	cs-gpios = <&gpioa 4 GPIO_ACTIVE_LOW>;
+
+	app_ili9341_lcd: ili9341@0 {
+		compatible = "jag,ili9341-panel";
+		reg = <0>;
+		spi-max-frequency = <4000000>;
+		dc-gpios = <&gpiob 0 GPIO_ACTIVE_HIGH>;
+		reset-gpios = <&gpiob 1 GPIO_ACTIVE_HIGH>;
+	};
+};
+
+&i2c1 {
+	status = "okay";
+};
+
+&usart6 {
+	status = "okay";
+};

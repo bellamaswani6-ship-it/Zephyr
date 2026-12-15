@@ -1,0 +1,16 @@
+description: ILI9341 TFT panel on a SPI bus (driven by src/ili9341.c)
+
+compatible: "jag,ili9341-panel"
+
+include: spi-device.yaml
+
+properties:
+  dc-gpios:
+    type: phandle-array
+    required: true
+    description: Data/Command select (high = data)
+
+  reset-gpios:
+    type: phandle-array
+    required: true
+    description: Panel reset line (driven low to reset)

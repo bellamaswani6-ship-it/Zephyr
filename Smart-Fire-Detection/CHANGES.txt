@@ -1,0 +1,40 @@
+Three-stage temperature monitoring added:
+- NORMAL: below 50 C (warning clears at or below 49 C)
+- ALERT: 50 C to below 60 C (clears at or below 49 C)
+- EXIT/DANGER: 60 C and above (returns to ALERT at or below 59 C)
+- LCD: green NORMAL, yellow ALERT, red EXIT ->
+- GPIO: green LED PB13 in NORMAL; red LED PB14 in DANGER.
+  Both LEDs OFF during ALERT. Buzzer ON only in EXIT/DANGER.
+- Control-room queue receives a message on entering ALERT and on entering DANGER.
+- RTC time is captured on each entry event.
+- Wi-Fi payload type now varies by stage: ALERT for 50–<60 C; DANGER for >=60 C.
+- UART send/retry/delivery logs also show the matching ALERT or DANGER type.
+
+Logging + unit tests:
+- printk replaced by Zephyr LOG_* (modules: app, esp8266, usart, rtc_time).
+- Extracted pure logic: temp_logic.c, alert_format.c, rtc_decode.c.
+- Added ztest suite in tests/unit (run on native_sim).
+- Fixed: routed_payload[2048] overflowed the Wi-Fi thread stack (now 160 B, stack 4096 B).
+
+MQTT (Mosquitto broker) instead of the custom TCP text line:
+- New: mqtt_packet.c (MQTT 3.1.1 encode/decode), mqtt_session.c (CONNECT/PUBLISH QoS1/PUBACK),
+  at_ipd.c (+IPD parser), app_mqtt.c (glue). All but app_mqtt.c are unit-tested on the host.
+- Removed: esp8266_tcp_send(), CSV payload and ",block=..,room=.." routing suffix,
+  CONTROL_ROOM_IP/PORT. Block/room now live in the topic and in the JSON payload.
+- ESP8266 driver now exposes esp8266_tcp_open/write/read/close (stock AT firmware is enough).
+- USART: binary-safe usart_rx_snapshot/consume/wait_activity (MQTT packets contain 0x00).
+- Added mosquitto/ (mosquitto.conf, mosquitto-secure.conf, acl, watch_alerts.sh).
+- Verified on a real Mosquitto broker: anonymous + user/password, wrong password refused.
+
+Simplified to two states, LEDs only, MQTT delivery made robust:
+- Two states: NORMAL / DANGER (threshold 60.00 C, clear at 59.00 C). The 50 C ALERT stage is gone.
+- LCD shows only NORMAL or DANGER (+ "EXIT ->") and the temperature. No RTC time, no link status.
+- RTC (I2C) is read only when the temperature rises past the threshold; the time goes only into
+  the MQTT message.
+- Buzzer removed (code, overlay, wiring). Green LED PB13 = NORMAL, red LED PB14 = DANGER; the LEDs
+  were never actually driven before - now they are.
+- Fix "only AT commands, no message": (1) ESP8266 baud auto-detect, (2) reply matching no longer
+  stops at 0x00 bytes (boot banner hid "ready": 6 s timeout on every init), (3) the Wi-Fi thread no
+  longer blocks forever in boot-time connect: every alert brings the link up itself and retries,
+  (4) every failure now logs its real cause (wiring/baud, Wi-Fi password, broker unreachable, login).
+- Added tests/sim: host simulation of ESP8266 + real Mosquitto (6 scenarios).
