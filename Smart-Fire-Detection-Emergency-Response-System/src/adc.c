@@ -146,7 +146,7 @@ struct temp_result temp_state_update(struct temp_state *s, int32_t temp)
 		}
 		break;
 	case TEMP_DANGER:
-		if (temp <= TEMP_CLEAR_CENTI_C) {
+		if (temp <= TEMP_WARNING_CLEAR_CENTI_C) {
 			s->level = TEMP_WARNING;
 		}
 		break;

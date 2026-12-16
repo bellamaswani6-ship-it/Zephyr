@@ -10,6 +10,9 @@ LOG_MODULE_REGISTER(rtc_time, LOG_LEVEL_INF);
 #define RTC_REG_MINUTES  0x01U
 #define RTC_REG_HOURS    0x02U
 
+/* ------------------------------------------------------------------ */
+/* Register decoding                                                   */
+/* ------------------------------------------------------------------ */
 uint8_t rtc_bcd2bin(uint8_t v)
 {
 	return (uint8_t)(((v >> 4) * 10U) + (v & 0x0FU));
@@ -55,6 +58,10 @@ int rtc_get_hhmm(uint8_t *hour, uint8_t *minute)
 	if ((hour == NULL) || (minute == NULL)) {
 		return -EINVAL;
 	}
+
+	/* The driver reads one register per transaction. Read hours, minutes,
+	 * hours again: if the hour changed in between (e.g. 13:59 -> 14:00) the
+	 * pair is inconsistent, so try again. */
 	for (int attempt = 0; attempt < 3; attempt++) {
 		ret = i2c_master_read(RTC_I2C_ADDR, RTC_REG_HOURS, &h1);
 		if (ret < 0) {

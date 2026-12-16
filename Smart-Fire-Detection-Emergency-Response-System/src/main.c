@@ -1,4 +1,25 @@
-
+/*
+ * STM32F401RB  -  temperature monitor with RTC time-stamp and MQTT alert
+ *
+ *   sensor_thread : ADC -> NORMAL / WARNING / DANGER (thresholds in app_config.h)
+ *                   green / yellow / red LEDs indicate each state
+ *                   every sample is sent to the LCD thread (display_q + display_sem)
+ *                   ONLY when the temperature rises past the threshold:
+ *                   reads hh:mm from the RTC (custom I2C) and queues one
+ *                   message for the Wi-Fi thread (alert_q)
+ *   wifi_thread   : ESP8266 over the custom interrupt-driven UART (USART6),
+ *                   publishes every queued message to the Mosquitto broker
+ *   display_thread: ILI9341 shows NORMAL / WARNING / DANGER and the temperature
+ *
+ * IPC / synchronisation
+ *   display_q    k_msgq   sensor_thread -> display_thread (temperature + state)
+ *   display_sem  k_sem    sensor_thread -> display_thread ("a new frame is waiting")
+ *   alert_q      k_msgq   sensor_thread -> wifi_thread    (message incl. RTC time)
+ *   rx_sem       k_sem    USART6 RX ISR -> wifi_thread    (inside usart.c)
+ *
+ * The temperature/state now travel INSIDE display_q, so there is no shared
+ * variable between the sensor and the LCD any more and no mutex is needed.
+ */
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 #include <stdbool.h>
@@ -10,13 +31,21 @@
 #include "gpio_custom.h"
 #include "i2c_custom.h"
 #include "rtc_time.h"
-#include "esp8266_at.h"
+#include "esp_link.h"
 #include "ili9341.h"
 #include "alert_format.h"
-#include "app_mqtt.h"
 
 LOG_MODULE_REGISTER(app, LOG_LEVEL_INF);
 
+/* ------------------------------------------------------------------ */
+/* IPC objects                                                         */
+/* ------------------------------------------------------------------ */
+/* sensor -> Wi-Fi: one message per entry into DANGER */
+K_MSGQ_DEFINE(alert_q, sizeof(struct alert_msg), ALERT_QUEUE_DEPTH, 4);
+
+/* sensor -> LCD: one message per sample (temperature + state).
+ * display_sem is given once per posted message; its limit equals the queue
+ * depth so the count can never exceed what the queue can hold. */
 K_MSGQ_DEFINE(display_q, sizeof(struct ili9341_dash), DISPLAY_QUEUE_DEPTH, 4);
 K_SEM_DEFINE(display_sem, 0, DISPLAY_QUEUE_DEPTH);
 
@@ -31,6 +60,9 @@ K_THREAD_STACK_DEFINE(wifi_stack,    WIFI_THREAD_STACK);
 K_THREAD_STACK_DEFINE(display_stack, THREAD_STACK);
 static struct k_thread sensor_td, wifi_td, display_td;
 
+/* Sensor side of the LCD link: put the sample in display_q, then give the
+ * semaphore. If the LCD is slower than the sensor and the queue is full, the
+ * OLDEST frame is thrown away so the LCD always ends up showing the newest. */
 static void display_post(int32_t temp_centi_c, enum temp_level level)
 {
 	struct ili9341_dash d = { .temp_centi_c = temp_centi_c, .level = level };
@@ -44,7 +76,10 @@ static void display_post(int32_t temp_centi_c, enum temp_level level)
 	}
 	k_sem_give(&display_sem);   /* a count above the limit is simply capped */
 }
-\
+
+/* ------------------------------------------------------------------ */
+/* Thread 1: sample, evaluate, LEDs, time-stamp on threshold crossing  */
+/* ------------------------------------------------------------------ */
 static void sensor_thread(void *a, void *b, void *c)
 {
 	uint16_t adc_raw = 0U;
@@ -120,19 +155,25 @@ static void sensor_thread(void *a, void *b, void *c)
 	}
 }
 
+/* ------------------------------------------------------------------ */
+/* Thread 2: ESP8266 / MQTT                                            */
+/* ------------------------------------------------------------------ */
 static void wifi_thread(void *a, void *b, void *c)
 {
 	struct alert_msg m;
 
 	ARG_UNUSED(a); ARG_UNUSED(b); ARG_UNUSED(c);
 
-	(void)app_mqtt_link_up();
+	/* Warm up: bring the ESP8266 + Wi-Fi up now so the first alert is fast.
+	 * A failure here is only logged; every alert retries the link itself, so a
+	 * missing ESP8266 can never block the queue or the rest of the firmware. */
+	esp_link_start();
 
 	for (;;) {
 		/* sleeps here until sensor_thread posts a message */
 		k_msgq_get(&alert_q, &m, K_FOREVER);
 
-		if (app_mqtt_deliver(&m) == 0) {
+		if (esp_link_send_alert(&m) == 0) {
 			LOG_INF("DANGER #%u delivered to the broker", (unsigned int)m.seq);
 		} else {
 			LOG_ERR("DANGER #%u NOT delivered", (unsigned int)m.seq);
@@ -140,6 +181,9 @@ static void wifi_thread(void *a, void *b, void *c)
 	}
 }
 
+/* ------------------------------------------------------------------ */
+/* Thread 3: LCD (NORMAL / WARNING / DANGER + temperature)                  */
+/* ------------------------------------------------------------------ */
 static void display_thread(void *a, void *b, void *c)
 {
 	int32_t last_temp = INT32_MIN;
@@ -185,7 +229,8 @@ static void display_thread(void *a, void *b, void *c)
 	}
 }
 
-int main()
+/* ------------------------------------------------------------------ */
+int main(void)
 {
 	int ret;
 
@@ -201,7 +246,7 @@ int main()
 
 	i2c_gpio_init();
 
-	ret = esp8266_uart_init(ESP_UART_BAUD);
+	ret = esp_link_init();
 	if (ret < 0) {
 		LOG_ERR("UART init failed: %d", ret);
 		return ret;

@@ -1,21 +1,17 @@
 cmake_minimum_required(VERSION 3.20.0)
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
-project(temperature_monitor_wifi)
+project(smart_fire_detection)
 
-target_include_directories(app PRIVATE src)
+target_include_directories(app PRIVATE includes)
 
 target_sources(app PRIVATE
     src/main.c
-    src/adc.c               # your ADC driver + temperature state machine (was temp_logic.c)
-    src/gpio_custom.c       # custom (yours)
-    src/i2c_driver.c        # custom (yours, unchanged)
-    src/rtc_time.c          # RTC hh:mm helper + register decoding (was rtc_decode.c)
-    src/usart.c             # your USART driver, C port + RX interrupt
-    src/esp8266_at.c        # ESP8266 Wi-Fi via its built-in AT command set
-    src/ili9341.c           # ILI9341 logic, bus = Zephyr SPI + GPIO API
-    src/alert_format.c      # pure logic: plain-text alert payload + topic
-    src/mqtt_packet.c       # pure logic: MQTT 3.1.1 encoder/decoder
-    src/mqtt_session.c      # pure logic: CONNECT/PUBLISH/PUBACK flow
-    src/at_ipd.c            # pure logic: ESP8266 +IPD frame parser
-    src/app_mqtt.c          # glue: ESP8266 transport + topic/text -> Mosquitto
+    src/adc.c
+    src/gpio_custom.c
+    src/i2c_driver.c
+    src/rtc_time.c
+    src/usart.c
+    src/ili9341.c
+    src/alert_format.c
+    src/esp_link.c
 )
